@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Anirban — JARVIS Futuristic Portfolio</title>
+
+<!-- Libraries -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://unpkg.com/three@0.152.2/build/three.min.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#030417; --panel:#071021; --accent1:#00e5ff; --accent2:#7c3aed; --danger:#ff4d4d; --muted:rgba(255,255,255,0.75);
+  --glass: rgba(255,255,255,0.02);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto;background:radial-gradient(900px 400px at 10% 10%, rgba(124,58,237,0.03), transparent), var(--bg); color:#dfeefe; -webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+a{color:var(--accent1)}
+
+/* App layout */
+.app{min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid rgba(255,255,255,0.03)}
+.brand{display:flex;gap:12px;align-items:center}
+.logo{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--accent2),var(--accent1));display:flex;align-items:center;justify-content:center;font-family:Orbitron;font-weight:900;color:#021018}
+nav{display:flex;gap:8px;align-items:center}
+nav button{background:transparent;border:1px solid transparent;padding:8px 12px;border-radius:8px;color:var(--muted);position:relative;overflow:visible}
+nav button.active{background:linear-gradient(90deg, rgba(124,58,237,0.06), rgba(0,229,255,0.03));color:#fff;box-shadow:0 6px 30px rgba(0,0,0,0.45)}
+.ripple{position:absolute;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+
+/* main */
+main{display:grid;grid-template-columns:340px 1fr;gap:18px;padding:20px}
+@media(max-width:980px){ main{grid-template-columns:1fr} header{padding:12px} }
+
+.panel{background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
+.left-col{display:flex;flex-direction:column;gap:14px}
+.hero{height:360px;border-radius:12px;display:flex;flex-direction:column;gap:12px;justify-content:center}
+.hero h2{font-family:Orbitron;margin:0}
+.muted{color:var(--muted)}
+.card-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(max-width:900px){ .card-grid{grid-template-columns:1fr} }
+
+/* lock screen */
+#lockScreen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(900px 400px at 50% 10%, rgba(0,229,255,0.02), transparent), rgba(0,0,0,0.6);z-index:240}
+.lockBox{width:980px;max-width:96%;display:flex;gap:18px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.04)}
+.lock-left{flex:1}
+.lock-right{width:420px;height:420px;border-radius:12px;background:rgba(0,0,0,0.12);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.pw-row{display:flex;gap:10px;margin-top:12px}
+input[type=password]{flex:1;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit}
+.small{font-size:13px;color:var(--muted)}
+.retina{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none}
+
+/* spinner/arc */
+svg.arc{width:320px;height:320px;display:block}
+#spinner-group{transform-origin:100px 100px}
+
+/* sparks */
+.sparks{position:absolute;inset:0;pointer-events:none}
+
+/* main content styling */
+.content{padding:8px}
+.hidden{display:none}
+.footer{padding:12px;text-align:center;color:rgba(255,255,255,0.6);border-top:1px solid rgba(255,255,255,0.02);margin-top:18px}
+
+/* avenger popup */
+.avenger-card{position:fixed;right:20px;bottom:20px;width:360px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);box-shadow:0 30px 80px rgba(0,0,0,0.6);transform:translateY(30px);opacity:0}
+.avenger-card.show{transform:translateY(0);opacity:1;transition:all .36s cubic-bezier(.2,.9,.2,1)}
+.avatar{width:72px;height:72px;border-radius:12px;background:linear-gradient(135deg,var(--accent1),var(--accent2));display:flex;align-items:center;justify-content:center;font-family:Orbitron;font-weight:800;color:#021018}
+
+/* console */
+.console{background:rgba(0,0,0,0.35);padding:10px;border-radius:8px;margin-top:10px;font-family:monospace;color:#bffcff}
+
+/* ripple helper */
+.btn-ripple{position:relative;overflow:visible}
+.btn-ripple:after{content:'';position:absolute;border-radius:50%;transform:scale(0);opacity:0;pointer-events:none;transition:transform .6s ease, opacity .8s ease}
+
+/* HUD & background canvas */
+#bgCanvas{position:fixed;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0.22}
+.hud-box{position:relative;z-index:2}
+
+/* water-drop sparks used globally (reused class) */
+.ui-burst{position:fixed;border-radius:50%;pointer-events:none}
+</style>
+</head>
+<body>
+
+<!-- Background canvas (particles & lines) -->
+<canvas id="bgCanvas"></canvas>
+
+<div class="app hud-box">
+  <header>
+    <div class="brand"><div class="logo">J</div><div><div style="font-weight:800">Anirban — JARVIS</div><div style="font-size:12px;color:var(--muted)">Futuristic System Control Center</div></div></div>
+    <nav id="mainNav">
+      <button data-route="home" class="active btn-ripple">Home</button>
+      <button data-route="suit" class="btn-ripple">Suit Lab</button>
+      <button data-route="arc" class="btn-ripple">Arc Reactor</button>
+      <button data-route="avengers" class="btn-ripple">Avengers DB</button>
+      <button id="toggleConsole" class="btn-ripple">/ Console</button>
+    </nav>
+  </header>
+
+  <!-- Lock / Entry Screen -->
+  <div id="lockScreen" aria-hidden="false">
+    <div class="lockBox" role="dialog" aria-labelledby="lockTitle">
+      <div class="lock-left">
+        <h1 id="lockTitle" style="font-family:Orbitron">PROJECT JARVIS — SECURE ACCESS</h1>
+        <p class="small">Password + simulated face & retina scan. Demo password: <strong>anirban</strong></p>
+
+        <div class="pw-row">
+          <input id="pw" type="password" placeholder="Enter passphrase" aria-label="passphrase" />
+          <button id="unlockBtn" class="btn btn-ripple">Unlock</button>
+        </div>
+
+        <div style="margin-top:10px" class="small">Attempts left: <span id="attempts">3</span></div>
+
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+          <button id="voiceToggle" class="btn-ripple ghost">Voice: On</button>
+          <button id="fxToggle" class="btn-ripple ghost">FX: On</button>
+        </div>
+
+        <div style="margin-top:14px" class="small">Tip: You can also say "Jarvis, open Arc Reactor" in supported browsers (voice recognition off by default).</div>
+      </div>
+
+      <div class="lock-right">
+        <!-- Arc reactor SVG + face scan overlay -->
+        <div id="entryArc" style="position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center">
+          <svg class="arc" viewBox="0 0 200 200" aria-hidden>
+            <defs>
+              <radialGradient id="rg1"><stop offset="0%" stop-color="#bffcff"/><stop offset="100%" stop-color="#00bcd4" stop-opacity="0.05"/></radialGradient>
+              <filter id="glo"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <g transform="translate(100,100)">
+              <g id="spinner-group">
+                <circle r="78" stroke="#00e5ff" stroke-opacity="0.06" stroke-width="3" fill="none" class="ring"/>
+                <circle r="60" stroke="#7c3aed" stroke-opacity="0.06" stroke-width="3" fill="none" class="ring"/>
+                <g id="spinner">
+                  <path d="M-78 0 A78 78 0 0 1 78 0" stroke="#00e5ff" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.9" />
+                  <path d="M-60 0 A60 60 0 0 0 60 0" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.6" />
+                </g>
+                <circle id="core" r="26" fill="url(#rg1)" opacity="0.95" filter="url(#glo)"/>
+              </g>
+            </g>
+          </svg>
+
+          <!-- face scan hologram overlay -->
+          <div class="retina" id="retinaOverlay" aria-hidden="true"></div>
+          <div class="sparks" id="entrySparks"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Main SPA -->
+  <main id="mainApp" class="hidden" aria-hidden="true">
+    <div class="left-col">
+      <div class="panel hero">
+        <h2 id="heroTitle">WELCOME, BOSS</h2>
+        <div class="muted" id="heroSubtitle">Anirban Singh — Systems & Holographic Interfaces</div>
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <button id="quickSuit" class="btn btn-ripple">Suit Lab</button>
+          <button id="quickArc" class="btn btn-ripple">Arc Reactor</button>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="panel" style="padding:10px;margin-top:10px;font-family:monospace">
+            <div id="clock" style="font-size:18px;font-weight:700"></div>
+            <div id="statusLine" style="margin-top:6px;color:var(--muted)">Systems: Calibrating... • Network: —</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h4 style="font-family:Orbitron">System Panels</h4>
+        <div id="systemPanels" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+          <div class="panel small" id="cpuPanel">CPU: <span id="cpuVal">12%</span></div>
+          <div class="panel small" id="memPanel">RAM: <span id="memVal">34%</span></div>
+          <div class="panel small" id="batPanel">Battery: <span id="batVal">—</span></div>
+          <div class="panel small" id="netPanel">Internet: <span id="netVal">—</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h4 style="font-family:Orbitron">Contact</h4>
+        <p class="small">Email: youremail@example.com</p>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- pages -->
+      <div id="pageHome" class="panel">
+        <h3 style="font-family:Orbitron">Home Dashboard</h3>
+        <p class="small">3D Arc Reactor background + HUD. Use the nav to explore Lab, Arc Reactor page, and Avengers DB. Type <code>/open arc</code> in the JS console to jump.</p>
+
+        <div style="display:flex;gap:12px;margin-top:12px">
+          <div style="flex:1" class="panel">
+            <h4>Radar</h4>
+            <div id="radar" style="height:160px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);border-radius:8px"></div>
+          </div>
+          <div style="width:320px" class="panel">
+            <h4>Logs</h4>
+            <div id="logs" style="height:160px;overflow:auto;font-family:monospace;color:#bffcff;font-size:13px">Initializing systems...</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="pageSuit" class="panel hidden">
+        <h3 style="font-family:Orbitron">Suit Builder — Holographic Lab</h3>
+        <p class="small">Interactive 3D suit model simulation (placeholder). Click suit parts to inspect.</p>
+        <div id="suit3d" style="height:420px;border-radius:10px;background:rgba(0,0,0,0.08);"></div>
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <button data-part="helmet" class="btn btn-ripple">Helmet</button>
+          <button data-part="chest" class="btn btn-ripple">Chest / Arc</button>
+          <button data-part="leftarm" class="btn btn-ripple">Left Arm</button>
+          <button data-part="rightarm" class="btn btn-ripple">Right Arm</button>
+        </div>
+      </div>
+
+      <div id="pageArc" class="panel hidden">
+        <h3 style="font-family:Orbitron">Arc Reactor — Demo & Controls</h3>
+        <div style="display:flex;gap:12px;align-items:center">
+          <div style="flex:0 0 360px;background:rgba(0,0,0,0.1);padding:12px;border-radius:8px">
+            <svg class="arc" viewBox="0 0 200 200" id="arcDemoSVG">
+              <defs><radialGradient id="rg2"><stop offset="0%" stop-color="#dffcff"/><stop offset="100%" stop-color="#00bcd4" stop-opacity="0.02"/></radialGradient></defs>
+              <g transform="translate(100,100)">
+                <g id="arcSpinner"></g>
+                <circle id="arcCore" r="28" fill="url(#rg2)" opacity="0.95"></circle>
+              </g>
+            </svg>
+          </div>
+          <div>
+            <div>Power: <input id="powerSlider" type="range" min="0" max="1" step="0.01" value="0.75" /></div>
+            <div style="margin-top:8px;display:flex;gap:8px"><button id="pulseBtn" class="btn btn-ripple">Pulse</button><button id="overloadBtn" class="btn btn-ripple">Overload</button></div>
+            <div style="margin-top:12px" class="small">Power logs:</div>
+            <div id="powerLog" class="console" style="height:120px;overflow:auto"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="pageAvengers" class="panel hidden">
+        <h3 style="font-family:Orbitron">Avengers Database</h3>
+        <p class="small">Click a hero to open holographic profile.</p>
+        <div id="avengerButtons" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"></div>
+      </div>
+
+      <div class="footer">© <span id="year"></span> Anirban — Demo-only • Futuristic UI</div>
+    </div>
+  </main>
+
+  <!-- avenger popup -->
+  <div id="avengerCard" class="avenger-card hidden" aria-hidden="true">
+    <div style="display:flex;gap:12px;align-items:center">
+      <div class="avatar" id="avAvatar">A</div>
+      <div>
+        <div id="avName" style="font-weight:800"></div>
+        <div id="avRole" class="small"></div>
+      </div>
+    </div>
+    <div id="avBio" class="small" style="margin-top:10px"></div>
+    <div style="margin-top:10px;font-weight:700">Powers</div>
+    <ul id="avPowers" class="small"></ul>
+    <div style="margin-top:10px"><button id="avClose" class="btn btn-ripple ghost">Close</button></div>
+  </div>
+
+  <!-- console input drawer -->
+  <div id="consoleDrawer" style="position:fixed;left:20px;bottom:20px;max-width:520px;z-index:300">
+    <div class="console" id="miniConsole" style="display:none">
+      <div id="miniLog" style="height:120px;overflow:auto;font-size:13px;color:#bffcff">Console ready. Type commands: help, open [arc|suit|avengers], pulse, overload.</div>
+      <div style="display:flex;gap:8px;margin-top:8px"><input id="miniCmd" placeholder="command" style="flex:1;padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.06);color:inherit"/><button id="miniRun" class="btn btn-ripple">Run</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* -----------------------
+   Helper selectors & state
+   ----------------------- */
+const S = (sel) => document.querySelector(sel);
+const SA = (sel) => Array.from(document.querySelectorAll(sel));
+let voiceOn = true, fxOn = true;
+let attempts = 3;
+
+/* -----------------------
+   Voice & beep utilities
+   ----------------------- */
+function speak(text){
+  if(!voiceOn) return;
+  if('speechSynthesis' in window){
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1; u.pitch = 1.05;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  }
+}
+function beep(freq=440,dur=120,vol=0.04){
+  if(!fxOn) return;
+  try{
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type='sine'; o.frequency.value = freq; g.gain.value = vol;
+    o.connect(g); g.connect(ctx.destination); o.start();
+    setTimeout(()=>{ o.stop(); ctx.close(); }, dur);
+  }catch(e){ /* ignore */ }
+}
+
+/* -----------------------
+   Background particles
+   ----------------------- */
+(function bgCanvas(){
+  const canvas = document.getElementById('bgCanvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+  let w=0,h=0, particles=[];
+  function resize(){ w = canvas.width = innerWidth*DPR; h = canvas.height = innerHeight*DPR; canvas.style.width = innerWidth+'px'; canvas.style.height = innerHeight+'px'; particles = particles.length ? particles : Array.from({length:120}, ()=>({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-0.5)*0.2,vy:(Math.random()-0.5)*0.2,r: Math.random()*1.6+0.6})); }
+  function tick(){
+    ctx.clearRect(0,0,w,h);
+    for(let p of particles){
+      p.x += p.vx; p.y += p.vy;
+      if(p.x<0) p.x = w; if(p.x> w) p.x = 0; if(p.y<0) p.y = h; if(p.y>h) p.y = 0;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fillStyle = 'rgba(80,230,255,0.06)'; ctx.fill();
+    }
+    requestAnimationFrame(tick);
+  }
+  window.addEventListener('resize', resize);
+  resize(); tick();
+})();
+
+/* -----------------------
+   Entry Arc Animation
+   ----------------------- */
+(function entryArcAnim(){
+  const spinnerGroup = document.getElementById('spinner-group');
+  const core = document.getElementById('core');
+  if(!spinnerGroup) return;
+  let angle = 0;
+  function render(t){
+    angle += 0.6 + Math.sin(t/1200)*0.2;
+    spinnerGroup.style.transform = 'rotate(' + angle + 'deg)';
+    if(core) core.style.transform = 'scale(' + (1 + 0.02*Math.sin(t/400)) + ')';
+    requestAnimationFrame(render);
+  }
+  requestAnimationFrame(render);
+})();
+
+/* -----------------------
+   Retina / face scan effect
+   ----------------------- */
+(function retinaScan(){
+  const overlay = document.getElementById('retinaOverlay');
+  const entryArc = document.getElementById('entryArc');
+  if(!overlay || !entryArc) return;
+  overlay.style.pointerEvents = 'none'; overlay.style.opacity = 0;
+  let lastMove = 0;
+  entryArc.addEventListener('mousemove', (e)=> {
+    const r = overlay.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    overlay.innerHTML = `<svg style="width:100%;height:100%"><defs><radialGradient id="rgf"><stop offset="0%" stop-color="#00e5ff" stop-opacity="0.25"/><stop offset="60%" stop-color="#00e5ff" stop-opacity="0.06"/><stop offset="100%" stop-color="#000" stop-opacity="0"/></radialGradient></defs><rect width="100%" height="100%" fill="url(#rgf)"/></svg>`;
+    overlay.style.opacity = 0.12;
+    overlay.style.clipPath = `circle(80px at ${x}px ${y}px)`;
+    lastMove = Date.now();
+  });
+  setInterval(()=>{ if(Date.now() - lastMove > 700) overlay.style.opacity = 0; }, 300);
+})();
+
+/* -----------------------
+   Unlock logic & lockout
+   ----------------------- */
+const unlockBtn = S('#unlockBtn');
+const pwInput = S('#pw');
+const attemptsEl = S('#attempts');
+const lockScreen = S('#lockScreen');
+const mainApp = S('#mainApp');
+const yearEl = S('#year');
+
+attemptsEl.textContent = attempts;
+S('#voiceToggle').addEventListener('click', ()=> { voiceOn = !voiceOn; S('#voiceToggle').textContent = 'Voice: ' + (voiceOn ? 'On' : 'Off'); });
+S('#fxToggle').addEventListener('click', ()=> { fxOn = !fxOn; S('#fxToggle').textContent = 'FX: ' + (fxOn ? 'On' : 'Off'); });
+
+function lockout(){
+  const sWrap = S('#entrySparks');
+  if(sWrap) {
+    lockScreen.style.background = 'linear-gradient(180deg, rgba(90,0,0,0.6), rgba(40,0,0,0.6))';
+    speak('Unauthorized access detected. System lockdown.');
+    beep(120,700);
+    for(let i=0;i<60;i++){
+      const d = document.createElement('div'); d.style.position='absolute'; d.style.width='6px'; d.style.height='6px'; d.style.borderRadius='50%';
+      d.style.left = (20 + Math.random()*60) + '%'; d.style.top = (10 + Math.random()*80) + '%'; d.style.background = 'linear-gradient(90deg,#fff,#ffcc88)';
+      sWrap.appendChild(d);
+      const dur = 600 + Math.random()*800;
+      d.animate([{transform:'translateY(0) scale(1)', opacity:1},{transform:'translateY(-120px) scale(.2)', opacity:0}], {duration:dur, easing:'cubic-bezier(.2,.8,.2,1)'});
+      setTimeout(()=> d.remove(), dur+80);
+    }
+  }
+  pwInput.disabled = true; unlockBtn.disabled = true;
+}
+
+function openMain(){
+  if(lockScreen) lockScreen.style.display = 'none';
+  if(mainApp) { mainApp.classList.remove('hidden'); mainApp.setAttribute('aria-hidden','false'); }
+  if(yearEl) yearEl.textContent = new Date().getFullYear();
+  speak('System online. Welcome back, Boss Anirban.');
+  beep(880,120);
+  startTelemetry();
+}
+
+function attemptUnlock(){
+  const v = pwInput.value.trim();
+  if(v === 'anirban'){
+    localStorage.setItem('jarvis_unlocked','1');
+    const core = S('#core');
+    if(core) core.animate([{transform:'scale(1)'},{transform:'scale(1.8)'},{transform:'scale(1)'}], {duration:900, easing:'cubic-bezier(.2,.9,.2,1)'});
+    speak('Password accepted. Welcome back, Boss Anirban.');
+    setTimeout(openMain, 900);
+  } else {
+    attempts--; attemptsEl.textContent = attempts; glitch();
+    speak('Access denied');
+    beep(210,140);
+    if(attempts <= 0) lockout();
+  }
+}
+
+function glitch(){
+  const card = document.querySelector('.lockBox');
+  if(!card) return;
+  card.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}], {duration:420});
+  const orig = lockScreen.style.background;
+  lockScreen.style.transition = 'background .12s';
+  lockScreen.style.background = 'linear-gradient(180deg, rgba(120,0,0,0.6), rgba(80,0,0,0.6))';
+  setTimeout(()=> lockScreen.style.background = orig, 220);
+}
+
+unlockBtn.addEventListener('click', attemptUnlock);
+pwInput.addEventListener('keydown', (e)=> e.key==='Enter' && attemptUnlock());
+
+if(localStorage.getItem('jarvis_unlocked') === '1'){
+  openMain();
+  lockScreen.style.display = 'none';
+}
+
+/* -----------------------
+   Ripple effect for all buttons (water drop)
+   ----------------------- */
+(function rippleAll(){
+  function createRipple(e){
+    const btn = e.currentTarget;
+    const rect = btn.getBoundingClientRect();
+    const circle = document.createElement('span');
+    circle.className = 'ripple';
+    const size = Math.max(rect.width, rect.height) * 1.6;
+    circle.style.width = circle.style.height = size + 'px';
+    circle.style.left = (e.clientX - rect.left) + 'px';
+    circle.style.top = (e.clientY - rect.top) + 'px';
+    circle.style.background = 'radial-gradient(circle at 30% 30%, rgba(255,255,255,0.18), rgba(0,229,255,0.06) 30%, transparent 50%)';
+    circle.style.opacity = '0.9';
+    circle.style.transition = 'transform .9s cubic-bezier(.2,.9,.2,1), opacity 1s';
+    circle.style.transform = 'translate(-50%,-50%) scale(0.05)';
+    btn.appendChild(circle);
+    requestAnimationFrame(()=>{ circle.style.transform = 'translate(-50%,-50%) scale(1)'; circle.style.opacity = '0'; });
+    setTimeout(()=> circle.remove(), 1100);
+    btn.animate([{boxShadow: '0 0 0 0 rgba(0,229,255,0.0)'}, {boxShadow: '0 10px 50px rgba(0,229,255,0.12)'}], {duration:450, fill:'forwards'});
+    if(fxOn) beep(900,40,0.02);
+  }
+  document.addEventListener('click', (ev)=>{
+    const btn = ev.target.closest('button, .btn-ripple');
+    if(btn) createRipple({currentTarget:btn, clientX:ev.clientX, clientY:ev.clientY});
+  }, true);
+})();
+
+/* -----------------------
+   Navigation & pages SPA
+   ----------------------- */
+const navBtns = Array.from(document.querySelectorAll('nav button[data-route]'));
+const pages = {
+  home: document.getElementById('pageHome'),
+  suit: document.getElementById('pageSuit'),
+  arc: document.getElementById('pageArc'),
+  avengers: document.getElementById('pageAvengers')
+};
+function showPage(name){
+  Object.values(pages).forEach(p=> p && p.classList.add('hidden'));
+  if(pages[name]) pages[name].classList.remove('hidden');
+  navBtns.forEach(b=> b.classList.toggle('active', b.dataset.route === name));
+  const logs = document.getElementById('logs');
+  if(logs) logs.innerHTML = '[' + new Date().toLocaleTimeString() + '] Opened ' + name + ' section.<br>' + logs.innerHTML;
+  beep(600,60);
+}
+navBtns.forEach(b=> b.addEventListener('click', ()=> showPage(b.dataset.route)));
+S('#quickSuit') && S('#quickSuit').addEventListener('click', ()=> showPage('suit'));
+S('#quickArc') && S('#quickArc').addEventListener('click', ()=> showPage('arc'));
+
+/* -----------------------
+   Telemetry & clock
+   ----------------------- */
+function startTelemetry(){
+  const cpuEl = S('#cpuVal'), memEl = S('#memVal'), batEl = S('#batVal'), netEl = S('#netVal'), clock = S('#clock'), statusLine = S('#statusLine'), logs = S('#logs');
+  function tick(){
+    if(cpuEl) cpuEl.textContent = Math.floor(10 + Math.random()*60) + '%';
+    if(memEl) memEl.textContent = Math.floor(20 + Math.random()*60) + '%';
+    if(batEl) batEl.textContent = (Math.floor(50 + Math.random()*50)) + '%';
+    if(netEl) netEl.textContent = (Math.floor(10 + Math.random()*200)) + ' ms';
+    if(clock) clock.textContent = new Date().toLocaleString();
+    if(statusLine) statusLine.textContent = 'Systems: Nominal • Network: Stable • Mode: Active';
+    if(logs) {
+      if(Math.random()<0.35) logs.innerHTML = '['+new Date().toLocaleTimeString()+'] System: Diagnostics OK.<br>' + logs.innerHTML;
+      if(logs.children.length > 80) logs.removeChild(logs.lastElementChild);
+    }
+  }
+  tick(); setInterval(tick, 2200);
+}
+
+/* -----------------------
+   Radar mini-canvas
+   ----------------------- */
+(function radarInit(){
+  const radar = document.getElementById('radar');
+  if(!radar) return;
+  const cvs = document.createElement('canvas'); radar.appendChild(cvs);
+  const ctx = cvs.getContext('2d');
+  let w=0,h=0, angle=0, points=[];
+  function resize(){ w = cvs.width = radar.clientWidth*devicePixelRatio; h = cvs.height = radar.clientHeight*devicePixelRatio; cvs.style.width = radar.clientWidth+'px'; cvs.style.height = radar.clientHeight+'px'; points = []; for(let i=0;i<6;i++){ points.push({x: Math.random()*w, y: Math.random()*h, label:'P'+i}); } }
+  function draw(){
+    ctx.clearRect(0,0,w,h);
+    ctx.save(); ctx.scale(devicePixelRatio,devicePixelRatio);
+    const cx = radar.clientWidth/2, cy = radar.clientHeight/2, r = Math.min(cx,cy)-8;
+    ctx.strokeStyle = 'rgba(0,255,200,0.05)'; ctx.lineWidth=1;
+    for(let i=1;i<=3;i++){ ctx.beginPath(); ctx.arc(cx,cy,r*(i/3),0,Math.PI*2); ctx.stroke(); }
+    ctx.beginPath();
+    const grad = ctx.createLinearGradient(cx,cy,cx+Math.cos(angle)*r, cy+Math.sin(angle)*r);
+    grad.addColorStop(0,'rgba(0,255,200,0.12)'); grad.addColorStop(1,'rgba(0,255,200,0.01)');
+    ctx.fillStyle = grad;
+    ctx.moveTo(cx,cy); ctx.arc(cx,cy,r, angle-0.12, angle+0.12); ctx.closePath(); ctx.fill();
+    for(let p of points){
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      const px = p.x / devicePixelRatio, py = p.y / devicePixelRatio;
+      ctx.beginPath(); ctx.arc(px,py,3,0,Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+    angle += 0.03;
+    requestAnimationFrame(draw);
+  }
+  resize(); draw(); window.addEventListener('resize', resize);
+})();
+
+/* -----------------------
+   Suit 3D placeholder (Three.js)
+   ----------------------- */
+(function suit3D(){
+  const wrap = document.getElementById('suit3d');
+  if(!wrap) return;
+  const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+  wrap.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, wrap.clientWidth/wrap.clientHeight, 0.1, 1000);
+  camera.position.set(0,0,120);
+  const light = new THREE.DirectionalLight(0xffffff, 1.2); light.position.set(50,50,50); scene.add(light);
+  const group = new THREE.Group(); scene.add(group);
+  const mat = new THREE.MeshStandardMaterial({color:0xffaa55, metalness:0.6, roughness:0.2});
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(36,48,18), mat); chest.position.set(0,0,0); group.add(chest);
+  const helmet = new THREE.Mesh(new THREE.BoxGeometry(32,24,26), mat); helmet.position.set(0,46,0); group.add(helmet);
+  const lArm = new THREE.Mesh(new THREE.BoxGeometry(12,36,12), mat); lArm.position.set(-30,0,0); group.add(lArm);
+  const rArm = lArm.clone(); rArm.position.set(30,0,0); group.add(rArm);
+  window.addEventListener('resize', ()=>{ renderer.setSize(wrap.clientWidth, wrap.clientHeight); camera.aspect = wrap.clientWidth/wrap.clientHeight; camera.updateProjectionMatrix(); });
+  function animate(t){ group.rotation.y = Math.sin(t/3000)*0.22; group.rotation.x = Math.sin(t/5000)*0.06; renderer.render(scene, camera); requestAnimationFrame(animate); }
+  requestAnimationFrame(animate);
+  wrap.addEventListener('click', (e)=>{ beep(700,60); const logs = S('#logs'); if(logs) logs.innerHTML = '['+new Date().toLocaleTimeString()+'] Suit part inspected.<br>' + logs.innerHTML; });
+})();
+
+/* -----------------------
+   Arc Reactor controls & spinner
+   ----------------------- */
+(function arcControls(){
+  const spinner = document.getElementById('arcSpinner');
+  if(!spinner) return;
+  for(let i=0;i<7;i++){
+    const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+    const r = 36 + i*6;
+    const d = `M${-r} 0 A${r} ${r} 0 0 1 ${r} 0`;
+    p.setAttribute('d', d);
+    p.setAttribute('stroke', i%2? '#00e5ff':'#7c3aed');
+    p.setAttribute('stroke-width', 1 + (i%3?1:2));
+    p.setAttribute('fill','none');
+    p.setAttribute('opacity', 0.08 + i*0.02);
+    spinner.appendChild(p);
+  }
+  let angle=0;
+  function spin(){ angle += 0.7; spinner.style.transform = 'rotate(' + angle + 'deg)'; requestAnimationFrame(spin); }
+  requestAnimationFrame(spin);
+
+  const slider = S('#powerSlider');
+  const core = S('#arcCore');
+  const log = S('#powerLog');
+  slider && slider.addEventListener('input', ()=> {
+    core.style.opacity = slider.value;
+    log.innerHTML = '['+new Date().toLocaleTimeString()+'] Power set to ' + Math.round(slider.value*100) + '%<br>' + log.innerHTML;
+    beep(300 + slider.value*600, 40);
+  });
+  S('#pulseBtn') && S('#pulseBtn').addEventListener('click', ()=> {
+    core.animate([{transform:'scale(1)'},{transform:'scale(1.5)'},{transform:'scale(1)'}], {duration:700});
+    log.innerHTML = '['+new Date().toLocaleTimeString()+'] Core pulsed.<br>' + log.innerHTML;
+    speak('Arc core pulse engaged');
+    beep(800,120);
+  });
+  S('#overloadBtn') && S('#overloadBtn').addEventListener('click', ()=> {
+    const over = document.createElement('div'); over.style.position='fixed'; over.style.inset='0'; over.style.background='white'; over.style.opacity='0.0'; over.style.zIndex=9999; document.body.appendChild(over);
+    over.animate([{opacity:0.0},{opacity:0.95},{opacity:0}], {duration:900});
+    setTimeout(()=> over.remove(), 900);
+    log.innerHTML = '['+new Date().toLocaleTimeString()+'] Overload simulated.<br>' + log.innerHTML;
+    speak('Overload mode simulated');
+    spawnUIBurst(30);
+  });
+})();
+
+/* -----------------------
+   Avengers DB & UI
+   ----------------------- */
+(function avengers(){
+  const heroes = [
+    {id:'ironman',name:'Iron Man', avatar:'IM', role:'Genius Inventor', bio:'Tony Stark, billionaire engineer and genius.', powers:['Powered armor','Repulsor beams','Missiles','Flight']},
+    {id:'captain',name:'Captain America', avatar:'CA', role:'Leader', bio:'Steve Rogers, super-soldier and tactician.', powers:['Enhanced strength','Shield mastery','Tactical genius']},
+    {id:'thor',name:'Thor', avatar:'TH', role:'God of Thunder', bio:'Thor Odinson, Asgardian prince.', powers:['Lightning','Mjolnir/Stormbreaker','Godlike strength']},
+    {id:'hulk',name:'Hulk', avatar:'HK', role:'Brute Force', bio:'Bruce Banner / Hulk.', powers:['Super strength','Regeneration','Durability']},
+    {id:'spidey',name:'Spider-Man', avatar:'SP', role:'Agile Hero', bio:'Peter Parker, youth with spider powers.', powers:['Wall-crawling','Spider-sense','Agility']},
+    {id:'strange',name:'Doctor Strange', avatar:'DS', role:'Sorcerer', bio:'Master of mystic arts.', powers:['Magic','Time manipulation','Teleportation']},
+    {id:'scarlet',name:'Scarlet Witch', avatar:'SW', role:'Reality-warp', bio:'Wanda Maximoff, powerful reality warper.', powers:['Chaos magic','Telekinesis','Reality-warping']}
+  ];
+  const container = S('#avengerButtons');
+  heroes.forEach(h => {
+    const b = document.createElement('button'); b.className='btn btn-ripple'; b.textContent = h.name;
+    b.addEventListener('click', ()=> showHero(h));
+    container.appendChild(b);
+  });
+  const avCard = S('#avengerCard'), avAvatar = S('#avAvatar'), avName = S('#avName'), avRole = S('#avRole'), avBio = S('#avBio'), avPowers = S('#avPowers'), avClose = S('#avClose');
+  function showHero(h){
+    avAvatar.textContent = h.avatar; avName.textContent = h.name; avRole.textContent = h.role; avBio.textContent = h.bio;
+    avPowers.innerHTML = ''; h.powers.forEach(p => { const li = document.createElement('li'); li.textContent = p; avPowers.appendChild(li); });
+    avCard.classList.add('show'); avCard.classList.remove('hidden'); avCard.setAttribute('aria-hidden','false');
+    speak('Accessing ' + h.name + ' profile');
+  }
+  if(avClose) avClose.addEventListener('click', ()=> { avCard.classList.remove('show'); avCard.classList.add('hidden'); avCard.setAttribute('aria-hidden','true'); });
+})();
+
+/* -----------------------
+   Mini console & commands
+   ----------------------- */
+(function miniConsole(){
+  const toggle = S('#toggleConsole');
+  const drawer = S('#miniConsole');
+  const runBtn = S('#miniRun');
+  const cmd = S('#miniCmd');
+  const miniLog = S('#miniLog');
+  toggle && toggle.addEventListener('click', ()=> { drawer.style.display = drawer.style.display === 'block' ? 'none' : 'block'; });
+  function logm(t){ miniLog.innerHTML = '['+new Date().toLocaleTimeString()+'] ' + t + '<br>' + miniLog.innerHTML; }
+  runBtn && runBtn.addEventListener('click', ()=> { const c = cmd.value.trim(); runCmd(c); cmd.value = ''; });
+  function runCmd(c){
+    if(!c) return;
+    logm('> ' + c);
+    const lc = c.toLowerCase();
+    if(lc === 'help'){ logm('Commands: help, open [home|suit|arc|avengers], pulse, overload'); return; }
+    if(lc.startsWith('open ')){ const p = lc.split(' ')[1]; if(p==='arc' || p==='suit' || p==='avengers' || p==='home'){ showPage(p); } else logm('Unknown page'); return; }
+    if(lc === 'pulse'){ S('#pulseBtn') && S('#pulseBtn').click(); return; }
+    if(lc === 'overload'){ S('#overloadBtn') && S('#overloadBtn').click(); return; }
+    logm('Command not recognized');
+  }
+  cmd && cmd.addEventListener('keydown', (e)=> { if(e.key==='Enter') runBtn.click(); });
+})();
+
+/* -----------------------
+   UI burst helper
+   ----------------------- */
+function spawnUIBurst(n=20){
+  const wrap = document.body;
+  for(let i=0;i<n;i++){
+    const p = document.createElement('div'); p.className='ui-burst';
+    p.style.position='fixed'; p.style.left = (10 + Math.random()*80) + '%'; p.style.top = (10 + Math.random()*80) + '%';
+    p.style.width='8px'; p.style.height='8px'; p.style.borderRadius='50%'; p.style.background = 'radial-gradient(circle,#fff,#7c3aed)';
+    p.style.zIndex=9999; wrap.appendChild(p);
+    const dur = 500 + Math.random()*600;
+    p.animate([{transform:'translateY(0) scale(1)', opacity:1},{transform:'translateY(-100px) scale(.2)', opacity:0}], {duration:dur});
+    setTimeout(()=> p.remove(), dur+80);
+  }
+}
+
+/* -----------------------
+   Keyboard shortcuts
+   ----------------------- */
+document.addEventListener('keydown', (e) => {
+  if(e.key === '/') { e.preventDefault(); const drawer = S('#miniConsole'); drawer.style.display = drawer.style.display === 'block' ? 'none' : 'block'; }
+  if(e.key === 'g' || e.key === 'G') showPage('arc');
+});
+
+/* -----------------------
+   Small helpers used earlier in some code blocks
+   ----------------------- */
+function addLog(msg){
+  const logs = S('#logs');
+  if(!logs) return;
+  const p = document.createElement('p');
+  p.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  logs.appendChild(p);
+  logs.scrollTop = logs.scrollHeight;
+}
+
+/* -----------------------
+   Small visual effects for initial page (core pulse)
+   ----------------------- */
+(function corePulseInit(){
+  const core = S('#core');
+  if(!core) return;
+  gsap.to(core, {scale:1.08, duration:0.9, repeat:-1, yoyo:true, ease:'sine.inOut'});
+})();
+
+/* -----------------------
+   Auto-open main if already unlocked
+   ----------------------- */
+if(localStorage.getItem('jarvis_unlocked') === '1'){
+  openMain();
+  lockScreen.style.display = 'none';
+}
+</script>
+</body>
+</html>
